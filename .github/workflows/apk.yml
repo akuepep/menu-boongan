@@ -1,3 +1,4 @@
+
 name: APK
 
 on: [push, workflow_dispatch]
@@ -19,15 +20,20 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract and Build APK
+        shell: bash
         run: |
           set -eux
           mkdir -p src
           unzip -q DRIP-CLIENT-project.zip -d src
-          test -f src/settings.gradle || test -f src/settings.gradle.kts
-          cd src
+
+          PROJECT_DIR=$(find src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
+
+          test -n "$PROJECT_DIR"
+          cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: DRIP-CLIENT-APK
-          path: src/app/build/outputs/apk/debug/app-debug.apk
+          path: src/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
